@@ -8,5 +8,5 @@ The language that I use to address the challenges can vary by year, the followin
 
 - 2022: Python
 - 2023: Rust
-- 2024: Python
+- 2024: ~~Python~~ C
 - 2025: Python
