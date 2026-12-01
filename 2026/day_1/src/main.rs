@@ -2,7 +2,8 @@ pub mod read_input;
 
 use crate::read_input::*;
 
-use std::collections::HashMap;
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap};
 
 fn main() {
     let input_data: Vec<String> = read_input("input.txt");
@@ -21,30 +22,13 @@ fn challenge_one(data: Vec<String>) -> i64 {
         }
     }
 
-    let mut top3: [(i64, i64); 3] = [(0, 0), (0, 0), (0, 0)];
-    let mut min: i64 = -1;
+    let mut priority: BinaryHeap<(i64, i64)> = BinaryHeap::with_capacity(mapping.len());
     for (value, count) in mapping {
-        if count > min {
-            let mut local_min: i64 = -1;
-            let mut pos: usize = 0;
-            for i in 0..top3.len() {
-                if top3[i].1 < local_min || local_min == -1 {
-                    local_min = top3[i].1;
-                    pos = i;
-                }
-            }
-            top3[pos] = (value, count);
-            min = -1;
-            for (_, c) in top3 {
-                if min == -1 || c < min {
-                    min = c;
-                }
-            }
-        }
+        priority.push((count, value));
     }
-
     let mut mul: i64 = 1;
-    for (v, _) in top3 {
+    for _ in 0..3 {
+        let (_, v) = priority.pop().unwrap();
         mul *= v;
     }
 
@@ -62,37 +46,13 @@ fn challenge_two(data: Vec<String>) -> i64 {
         }
     }
 
-    let mut bottom3: [(i64, i64); 3] = [(0, -1), (0, -1), (0, -1)];
-    let mut length: usize = 0;
-    let mut max: i64 = -1;
+    let mut priority: BinaryHeap<Reverse<(i64, i64)>> = BinaryHeap::with_capacity(mapping.len());
     for (value, count) in mapping {
-        if length < 3 {
-            bottom3[length] = (value, count);
-            if count > max {
-                max = count;
-            }
-        } else if count < max {
-            let mut local_max: i64 = -1;
-            let mut pos: usize = 0;
-            for i in 0..bottom3.len() {
-                if bottom3[i].1 > local_max {
-                    local_max = bottom3[i].1;
-                    pos = i;
-                }
-            }
-            bottom3[pos] = (value, count);
-            max = -1;
-            for (_, c) in bottom3 {
-                if c > max {
-                    max = c;
-                }
-            }
-        }
-        length += 1;
+        priority.push(Reverse((count, value)));
     }
-
     let mut mul: i64 = 1;
-    for (v, _) in bottom3 {
+    for _ in 0..3 {
+        let Reverse((_, v)) = priority.pop().unwrap();
         mul *= v;
     }
 
