@@ -6,8 +6,10 @@ use crate::read_input::*;
 
 fn main() {
     let input_data: Vec<String> = read_input("input.txt");
-    println!("Challenge one:\r\n{}", challenge_one(input_data.clone()));
-    println!("Challenge two:\r\n{}", challenge_two(input_data));
+    println!("Challenge one:");
+    println!("{}", challenge_one(input_data.clone()));
+    println!("Challenge two:");
+    println!("{}", challenge_two(input_data));
 }
 
 fn challenge_one(data: Vec<String>) -> i64 {
@@ -52,14 +54,6 @@ fn challenge_one(data: Vec<String>) -> i64 {
     last_checked
 }
 
-fn abs(a: i64) -> i64 {
-    if a >= 0 {
-        return a;
-    } else {
-        return -a;
-    }
-}
-
 fn challenge_two(data: Vec<String>) -> i64 {
     let mut connections: HashMap<i64, Vec<i64>> = HashMap::with_capacity(data.len());
 
@@ -80,51 +74,86 @@ fn challenge_two(data: Vec<String>) -> i64 {
         }
     }
 
-    let mut frontier: VecDeque<(i64, i64)> = VecDeque::new();
-    frontier.push_back((1, 0));
-    frontier.push_back((2, 1));
-    frontier.push_back((3, 2));
-
-    let mut distances: HashMap<i64, [i64; 3]> = HashMap::with_capacity(connections.len());
-    for i in connections.keys() {
-        distances.insert(*i, [-1, -1, -1]);
+    let mut corners: Vec<i64> = Vec::new();
+    for light in connections.keys() {
+        if connections.get(light).unwrap().len() == 2 {
+            corners.push(*light);
+        }
     }
-    distances.get_mut(&1).unwrap()[0] = 0;
-    distances.get_mut(&2).unwrap()[1] = 0;
-    distances.get_mut(&3).unwrap()[2] = 0;
+
+    let mut frontier: VecDeque<(i64, usize)> = VecDeque::new();
+    let mut distances: HashMap<i64, [i64; 4]> = HashMap::with_capacity(connections.len());
+    let mut adj_corners: HashMap<i64, Vec<i64>> = HashMap::new();
+    for i in connections.keys() {
+        distances.insert(*i, [-1, -1, -1, -1]);
+    }
+    for i in 0..corners.len() {
+        frontier.push_back((corners[i], i));
+        distances.get_mut(&corners[i]).unwrap()[i] = 0;
+        adj_corners.insert(corners[i], Vec::new());
+    }
+
+    let mut side = 0;
     while !frontier.is_empty() {
         let (node, org) = frontier.pop_front().unwrap();
-        let dist = distances.get(&node).unwrap()[org as usize];
+        let dist = distances.get(&node).unwrap()[org];
+        if corners.contains(&node) && dist > 0 && (side == 0 || side >= dist) {
+            side = dist;
+            adj_corners.get_mut(&node).unwrap().push(corners[org]);
+        }
         for adj in connections.get(&node).unwrap() {
-            if !frontier.contains(&(*adj, org)) && distances[adj][org as usize] == -1 {
+            if !frontier.contains(&(*adj, org)) && distances[adj][org] == -1 {
                 frontier.push_back((*adj, org));
                 distances.get_mut(adj).unwrap()[org as usize] = dist + 1;
             }
         }
     }
 
-    let area = connections.keys().max().unwrap();
-    let mut side_length: i64 = 1;
-    while side_length * side_length < *area {
-        side_length += 2;
-    }
-    side_length += 30; // Account for not starting at (0,0) like example
+    let anchors = [(47, 30), (29, 59), (56, 35)];
 
-    for x in 0..=side_length {
-        for y in 0..=side_length {
-            let a_dist = abs(x - 47) + abs(y - 30);
-            let b_dist = abs(x - 29) + abs(y - 59);
-            let c_dist = abs(x - 56) + abs(y - 35);
-            // let a_dist = abs(x - 11) + abs(y - 20);
-            // let b_dist = abs(x - 10) + abs(y - 22);
-            // let c_dist = abs(x - 12) + abs(y - 20);
-            let dists = [a_dist, b_dist, c_dist];
-            if dists == *distances.get(&2026).unwrap() {
-                // if dists == *distances.get(&7).unwrap() {
-                println!("{x},{y}");
+    let mut top_leftable = [true, true, true, true];
+    for i in 0..corners.len() {
+        let offset = anchors[0].0 + anchors[0].1 - distances[&1][i];
+        for j in 0..anchors.len() {
+            if anchors[j].0 + anchors[j].1 - distances[&(j as i64 + 1)][i] != offset {
+                top_leftable[i] = false;
             }
         }
     }
+    let mut corner_idxs = [[0, 0], [0, 0]];
+    for i in 0..top_leftable.len() {
+        if top_leftable[i] {
+            corner_idxs[0][0] = i;
+        }
+    }
+    for i in 0..corners.len() {
+        if i == corner_idxs[0][0] {
+            continue;
+        } else if distances[&corners[i]][corner_idxs[0][0]] == 2 * side {
+            corner_idxs[1][1] = i;
+        } else {
+            let dx =
+                anchors[0].0 - (distances[&1][corner_idxs[0][0]] + distances[&1][i] - side) / 2;
+            if anchors[1].0 - dx == (distances[&2][corner_idxs[0][0]] + distances[&2][i] - side) / 2
+            {
+                corner_idxs[1][0] = i;
+            } else {
+                corner_idxs[0][1] = i;
+            }
+        }
+    }
+
+    let dx = anchors[0].0
+        - (distances[&1][corner_idxs[0][0]] + distances[&1][corner_idxs[1][0]] - side) / 2;
+    let dy = anchors[0].1
+        - (distances[&1][corner_idxs[0][0]] + distances[&1][corner_idxs[0][1]] - side) / 2;
+
+    let x =
+        (distances[&2026][corner_idxs[0][0]] + distances[&2026][corner_idxs[1][0]] - side) / 2 + dx;
+    let y =
+        (distances[&2026][corner_idxs[0][0]] + distances[&2026][corner_idxs[0][1]] - side) / 2 + dy;
+
+    println!("{x},{y}");
 
     0
 }
