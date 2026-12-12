@@ -14,13 +14,6 @@ fn main() {
     println!("{}", challenge_two(input_data));
 }
 
-fn _abs_diff(a: usize, b: usize) -> usize {
-    match a >= b {
-        true => a - b,
-        false => b - a,
-    }
-}
-
 fn challenge_one(data: Vec<String>) -> i64 {
     let mut recursive = HashMap::new();
     let mut mundane = HashMap::new();
